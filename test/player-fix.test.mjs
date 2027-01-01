@@ -53,9 +53,13 @@ async function open(url) {
   throw new Error('fixture did not load');
 }
 
+const keyCodes = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ' ': 32 };
+
 async function press(key, { repeat = false, modifiers = 0 } = {}) {
-  const event = { key, code: key, windowsVirtualKeyCode: { ArrowLeft: 37, ArrowRight: 39 }[key], modifiers };
-  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', autoRepeat: repeat, ...event });
+  const printable = key.length === 1;
+  const event = { key, modifiers, windowsVirtualKeyCode: keyCodes[key] || key.toUpperCase().charCodeAt(0),
+    code: key === ' ' ? 'Space' : printable ? `Key${key.toUpperCase()}` : key };
+  await send('Input.dispatchKeyEvent', { type: printable ? 'keyDown' : 'rawKeyDown', autoRepeat: repeat, text: printable ? key : undefined, ...event });
   if (!repeat) await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
 }
 
@@ -65,6 +69,16 @@ const moveMouse = (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved
 const visibility = selector => run(`getComputedStyle(document.querySelector('${selector}')).visibility`);
 const controls = () => visibility('#rewind');
 const cursor = () => run('getComputedStyle(player).cursor');
+const volume = async () => Math.round(await run('video.volume') * 100);
+const paused = () => run('video.paused');
+
+async function clickOn(id) {
+  const spot = await run(`(() => { const r = byId('${id}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  await moveMouse(spot.x, spot.y);
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await send('Input.dispatchMouseEvent', { type, ...spot, button: 'left', clickCount: 1 });
+  }
+}
 
 async function pointAtPicture() {
   const spot = await run(`(() => { const r = player.getBoundingClientRect(); return { x: r.x + 400, y: r.y + 150 }; })()`);
@@ -102,12 +116,12 @@ after(async () => {
 beforeEach(() => open(watchUrl));
 
 test('arrows move 5 seconds while the player has focus', async () => {
-  await run('player.focus()');
+  await run('overlay.focus()');
   await press('ArrowLeft');
   assert.equal(await time(), 25);
   await press('ArrowRight');
   assert.equal(await time(), 30);
-  assert.equal(await run('nativeSeeks'), 0);
+  assert.deepEqual(await run('nativeKeys'), []);
 });
 
 test('arrows keep working after the player loses focus', async () => {
@@ -148,9 +162,9 @@ test('leaves text fields, key combinations and other pages alone', async () => {
   await run('search.focus()');
   await press('ArrowLeft');
   assert.equal(await time(), 30);
-  await run('player.focus()');
+  await run('overlay.focus()');
   await press('ArrowLeft', { modifiers: 8 });
-  assert.equal(await run('nativeSeeks'), 1);
+  assert.deepEqual(await run('nativeKeys'), ['ArrowLeft']);
   await open(homeUrl);
   await run('document.activeElement.blur()');
   await press('ArrowLeft');
@@ -170,7 +184,7 @@ test('removes the shading but keeps click-to-pause and the controls', async () =
   for (const type of ['mousePressed', 'mouseReleased']) {
     await send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
   }
-  assert.equal(await run('layerClicks'), 1);
+  assert.equal(await run('clicks.shade'), 1);
 });
 
 test('hides the controls and the cursor 2 seconds after the mouse stops', async () => {
@@ -199,7 +213,7 @@ test('once hidden, arrows do not bring the controls back, and a click still paus
   for (const type of ['mousePressed', 'mouseReleased']) {
     await send('Input.dispatchMouseEvent', { type, ...spot, button: 'left', clickCount: 1 });
   }
-  assert.equal(await run('layerClicks'), 1);
+  assert.equal(await run('clicks.shade'), 1);
   assert.equal(await run('video.paused'), true);
   const shownAfter = await run(`(async () => {
     const start = performance.now();
@@ -227,4 +241,108 @@ test('keeps the controls while paused, over a button, or with a menu open', asyn
   await run('audio.remove()');
   await wait(2500);
   assert.equal(await controls(), 'hidden', 'menu closed');
+});
+
+test('space pauses and plays wherever the focus is', async () => {
+  for (const focus of ['overlay.focus()', 'document.activeElement.blur()', 'volumeButton.focus()', 'timeline.focus()']) {
+    await run(`video.play(); ${focus}`);
+    await press(' ');
+    assert.equal(await paused(), true, `pause after ${focus}`);
+    await press(' ');
+    assert.equal(await paused(), false, `play after ${focus}`);
+  }
+  assert.equal(await run('clicks.volumeButton'), 0);
+});
+
+test('up and down change the volume wherever the focus is', async () => {
+  for (const focus of ['overlay.focus()', 'document.activeElement.blur()', 'byId("volume").focus()', 'timeline.focus()']) {
+    await run(`video.volume = 0.5; ${focus}`);
+    await press('ArrowUp');
+    assert.equal(await volume(), 55, focus);
+    await press('ArrowDown');
+    await press('ArrowDown');
+    assert.equal(await volume(), 45, focus);
+  }
+  await run('video.volume = 0.98');
+  await press('ArrowUp');
+  assert.equal(await volume(), 100);
+  await run('video.volume = 0.02');
+  await press('ArrowDown');
+  assert.equal(await volume(), 0);
+});
+
+test('M mutes and brings the same volume back', async () => {
+  await run('video.volume = 0.7; document.activeElement.blur()');
+  await press('m');
+  assert.equal(await volume(), 0);
+  await press('m');
+  assert.equal(await volume(), 70);
+  await run('video.muted = true');
+  await press('M');
+  assert.deepEqual([await run('video.muted'), await volume()], [false, 70]);
+  await run('video.muted = true');
+  await press('ArrowUp');
+  assert.deepEqual([await run('video.muted'), await volume()], [false, 75]);
+});
+
+test('F toggles full screen through the button of the site', async () => {
+  for (const focus of ['overlay.focus()', 'document.activeElement.blur()', 'volumeButton.focus()']) {
+    for (const expected of [true, false]) {
+      await run(focus);
+      await press('f');
+      await wait(300);
+      assert.equal(await run('Boolean(document.fullscreenElement)'), expected, focus);
+    }
+  }
+  assert.equal(await run('clicks.fullscreen'), 6);
+});
+
+test('the other shortcuts of the site survive the controls hiding', async () => {
+  await run('video.play()');
+  await clickOn('volumeButton');
+  await pointAtPicture();
+  await wait(2400);
+  assert.equal(await controls(), 'hidden');
+  await press('c');
+  assert.deepEqual(await run('nativeKeys'), ['c']);
+});
+
+test('shortcuts also come back when the focused button is removed', async () => {
+  await run('captions.focus(); captions.remove()');
+  await wait(100);
+  await press('c');
+  assert.deepEqual(await run('nativeKeys'), ['c']);
+});
+
+test('open menus, dialogs and text fields keep their own keys', async () => {
+  await run(`video.play(); tracks.style.visibility = 'visible'; track.focus()`);
+  await press(' ');
+  assert.equal(await run('clicks.track'), 1);
+
+  await run(`document.getElementById('layer-root-modal').innerHTML = '<button id="confirm" onclick="window.confirmed = true">OK</button>'; byId('confirm').focus()`);
+  await press(' ');
+  assert.equal(await run('window.confirmed'), true);
+
+  await run('search.focus(); search.select()');
+  for (const key of ['m', ' ', 'f']) await press(key);
+  assert.equal(await run('search.value'), 'm f');
+  assert.equal(await run('Boolean(document.fullscreenElement)'), false);
+});
+
+test('a closed menu does not hold the keys', async () => {
+  await run(`video.play(); tracks.style.visibility = 'visible'; track.focus(); tracks.style.visibility = 'hidden'`);
+  await press(' ');
+  assert.equal(await paused(), true);
+});
+
+test('shortcuts work even when the site removes its buttons', async () => {
+  await run('video.play(); playPause.remove(); fullscreen.remove()');
+  await press(' ');
+  assert.equal(await paused(), true);
+  await press('f');
+  await wait(300);
+  assert.equal(await run('document.fullscreenElement?.id'), 'player');
+  await press('f');
+  await wait(300);
+  assert.equal(await run('document.fullscreenElement'), null);
 });

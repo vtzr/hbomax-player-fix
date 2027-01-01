@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
   "name": "HBO Max Player Fix",
-  "version": "1.1.0",
-  "description": "Removes the HBO Max player shading, hides the controls sooner and makes the arrow keys skip 5 seconds.",
+  "version": "1.2.0",
+  "description": "Fixes the HBO Max web player: shortcuts that stop responding, the dark overlay and controls that take too long to hide.",
   "content_scripts": [
     {
       "matches": ["https://*.hbomax.com/*"],
-      "js": ["find-video.js", "arrow-seek.js", "quick-hide.js"],
+      "js": ["find-video.js", "shortcuts.js", "quick-hide.js"],
       "css": ["no-shading.css", "quick-hide.css"],
       "run_at": "document_start"
     }
