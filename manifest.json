@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "HBO Max - Player sem sombra",
+  "name": "HBO Max Player Fix",
   "version": "1.1.0",
-  "description": "Tira o sombreamento do player da HBO Max, esconde os controles em 2 segundos e faz as setas do teclado pularem 5 segundos.",
+  "description": "Removes the HBO Max player shading, hides the controls sooner and makes the arrow keys skip 5 seconds.",
   "content_scripts": [
     {
       "matches": ["https://*.hbomax.com/*"],
