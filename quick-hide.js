@@ -1,8 +1,6 @@
 (() => {
   'use strict';
 
-  const HIDE_AFTER_MS = 2000;
-
   const IDLE_CLASS = 'player-fix-idle';
   const CONTROLS = '[data-testid="playback_controls"]';
   const IN_USE = ['button', 'a', 'input', '[role="button"]', '[role="slider"]', '[role="radio"]']
@@ -27,7 +25,7 @@
 
   function startCountdown() {
     clearTimeout(timer);
-    timer = setTimeout(hideWhenIdle, HIDE_AFTER_MS);
+    timer = setTimeout(hideWhenIdle, settings.hideSeconds * 1000);
   }
 
   function wake() {

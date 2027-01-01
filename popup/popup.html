@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HBO Max Player Fix</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>HBO Max Player Fix</h1>
+
+  <div class="setting">
+    <label for="seekSeconds">Arrow keys skip</label>
+    <div class="stepper">
+      <button type="button" data-for="seekSeconds" data-direction="-1" aria-label="Skip less">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" /></svg>
+      </button>
+      <input id="seekSeconds" type="number" aria-describedby="seekUnit">
+      <span id="seekUnit">sec</span>
+      <button type="button" data-for="seekSeconds" data-direction="1" aria-label="Skip more">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8M8 4v8" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="setting">
+    <label for="hideSeconds">Hide controls after</label>
+    <div class="stepper">
+      <button type="button" data-for="hideSeconds" data-direction="-1" aria-label="Hide sooner">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" /></svg>
+      </button>
+      <input id="hideSeconds" type="number" aria-describedby="hideUnit">
+      <span id="hideUnit">sec</span>
+      <button type="button" data-for="hideSeconds" data-direction="1" aria-label="Hide later">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8M8 4v8" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <button type="button" id="reset">Reset to defaults</button>
+
+  <script src="../settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

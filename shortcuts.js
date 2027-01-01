@@ -1,15 +1,14 @@
 (() => {
   'use strict';
 
-  const SEEK_SECONDS = 5;
   const VOLUME_STEP = 0.05;
   const UNMUTE_VOLUME = 0.5;
   const HOLD_INTERVAL_MS = 200;
 
   const SHORTCUTS = {
     ' ': { run: togglePlay },
-    arrowleft: { run: video => seek(video, -SEEK_SECONDS), repeats: true },
-    arrowright: { run: video => seek(video, SEEK_SECONDS), repeats: true },
+    arrowleft: { run: video => seek(video, -settings.seekSeconds), repeats: true },
+    arrowright: { run: video => seek(video, settings.seekSeconds), repeats: true },
     arrowup: { run: video => changeVolume(video, VOLUME_STEP), repeats: true },
     arrowdown: { run: video => changeVolume(video, -VOLUME_STEP), repeats: true },
     m: { run: toggleMute },

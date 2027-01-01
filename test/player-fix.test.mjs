@@ -12,7 +12,7 @@ const watchUrl = 'https://play.hbomax.com/video/watch/fake-id/fake-id';
 const homeUrl = 'https://play.hbomax.com/home';
 const fixture = Buffer.from(readFileSync(join(here, 'fixture.html'))).toString('base64');
 
-let chrome, profile, session, nextId = 0, buffer = '';
+let chrome, profile, session, extensionId, nextId = 0, buffer = '';
 const pending = new Map();
 
 function send(method, params = {}, sessionId = session) {
@@ -35,8 +35,8 @@ function receive(message) {
   else call.resolve(message.result);
 }
 
-async function run(expression) {
-  const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+async function run(expression, target = session) {
+  const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, target);
   if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
   return result.value;
 }
@@ -99,7 +99,7 @@ before(async () => {
     buffer = messages.pop();
     messages.forEach(message => receive(JSON.parse(message)));
   });
-  await send('Extensions.loadUnpacked', { path: join(here, '..') }, undefined);
+  ({ id: extensionId } = await send('Extensions.loadUnpacked', { path: join(here, '..') }, undefined));
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' }, undefined);
   ({ sessionId: session } = await send('Target.attachToTarget', { targetId, flatten: true }, undefined));
   await send('Page.enable');
@@ -345,4 +345,44 @@ test('shortcuts work even when the site removes its buttons', async () => {
   await press('f');
   await wait(300);
   assert.equal(await run('document.fullscreenElement'), null);
+});
+
+test('the popup changes, limits and resets the settings of the open player', async () => {
+  const { targetId } = await send('Target.createTarget', { url: `chrome-extension://${extensionId}/popup/popup.html`, background: true }, undefined);
+  const { sessionId: popup } = await send('Target.attachToTarget', { targetId, flatten: true }, undefined);
+  const inPopup = expression => run(expression, popup);
+  const shown = () => inPopup(`[seekSeconds.value, hideSeconds.value, reset.disabled].join(' ')`);
+  const click = (name, direction) => inPopup(`document.querySelector('[data-for="${name}"][data-direction="${direction}"]').click()`);
+  const type = (name, value) => inPopup(`document.getElementById('${name}').value = '${value}'; document.getElementById('${name}').dispatchEvent(new Event('change'))`);
+  await wait(300);
+  assert.equal(await shown(), '5 2 true');
+
+  await click('seekSeconds', 1);
+  await click('hideSeconds', -1);
+  assert.equal(await shown(), '6 1.5 false');
+  await type('seekSeconds', 15);
+  await type('hideSeconds', 1);
+  await wait(200);
+  await press('ArrowLeft');
+  assert.equal(await time(), 15);
+  await run('video.play()');
+  await pointAtPicture();
+  await wait(1300);
+  assert.equal(await controls(), 'hidden');
+
+  await type('seekSeconds', 900);
+  await type('hideSeconds', 0);
+  assert.equal(await shown(), '60 0.5 false');
+  await type('seekSeconds', '');
+  assert.equal(await shown(), '60 0.5 false');
+  await inPopup('location.reload()');
+  await wait(400);
+  assert.equal(await shown(), '60 0.5 false', 'settings are kept');
+  await inPopup('reset.click()');
+  assert.equal(await shown(), '5 2 true');
+  await wait(200);
+  await run('video.currentTime = 30');
+  await press('ArrowLeft');
+  assert.equal(await time() >= 25 && await time() < 26, true);
+  await send('Target.closeTarget', { targetId }, undefined);
 });
