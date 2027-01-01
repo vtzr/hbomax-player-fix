@@ -62,12 +62,6 @@ node --test
 
 If Chrome is not in the default Windows location, set `TEST_BROWSER` to its path.
 
-## Credits
-
-Layer names were checked against [Playback Plus](https://github.com/Atcheee/playback-plus), [Cinema Mode for HBO Max](https://github.com/rootjAnsch/cinema-mode-for-hbo-max), [Kivara Lingo](https://github.com/VALTEL6342/kivara-lingo) and [HBOMax Gradient Remover](https://greasyfork.org/scripts/556797-hbomax-gradient-remover).
-
-Not affiliated with HBO Max.
-
 ## License
 
 [MIT](LICENSE)
