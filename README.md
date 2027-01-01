@@ -10,16 +10,13 @@ It collects nothing, asks for no extra permissions and only runs on `hbomax.com`
 
 ## Installation
 
-Works in Chromium-based browsers such as Chrome, Edge, Brave and Opera. There is nothing to build.
+Works in Chromium-based browsers such as Chrome, Edge, Brave and Opera.
 
-```sh
-git clone https://github.com/vtzr/hbomax-player-fix.git
-```
-
-1. Open the extensions page: `chrome://extensions`, or `opera://extensions` in Opera.
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `hbomax-player-fix` folder.
-4. Reload the HBO Max tab.
+1. [Download the ZIP](https://github.com/vtzr/hbomax-player-fix/archive/refs/heads/main.zip) and extract it.
+2. Open the extensions page: `chrome://extensions`, or `opera://extensions` in Opera.
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and choose the extracted folder.
+5. Reload the HBO Max tab.
 
 Keep the folder where it is: the browser loads the extension from there.
 
