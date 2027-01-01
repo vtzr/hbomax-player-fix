@@ -1,0 +1,30 @@
+[class*="TopGradient"],
+[class*="BottomGradient"],
+[class*="ControlsCenterGradient"] {
+  visibility: hidden !important;
+}
+
+[data-testid="protection_layer"],
+[data-testid="buffering"],
+[data-testid="buffering"] [class*="StyledProtection"] {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+[data-testid="playback_controls"],
+[data-testid="playback_controls"] :is([class*="ControlsContainer"], [class*="ControlsHeader"], [class*="ControlsCenter"], [class*="ControlsFooter"]),
+[data-testid="playback_controls"] :is([class*="ControlsContainer"], [class*="ControlsHeader"], [class*="ControlsCenter"], [class*="ControlsFooter"])::before,
+[data-testid="playback_controls"] :is([class*="ControlsContainer"], [class*="ControlsHeader"], [class*="ControlsCenter"], [class*="ControlsFooter"])::after,
+[data-testid="trickplay-background"],
+[class*="TrickplayImageBackground"] {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+[data-testid="playback_controls"] {
+  text-shadow: 0 0 3px rgb(0 0 0 / 0.8);
+}
+
+[data-testid="playback_controls"] svg {
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.7));
+}

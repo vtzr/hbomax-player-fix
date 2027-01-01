@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "HBO Max - Player sem sombra",
+  "version": "1.1.0",
+  "description": "Tira o sombreamento do player da HBO Max, esconde os controles em 2 segundos e faz as setas do teclado pularem 5 segundos.",
+  "content_scripts": [
+    {
+      "matches": ["https://*.hbomax.com/*"],
+      "js": ["find-video.js", "arrow-seek.js", "quick-hide.js"],
+      "css": ["no-shading.css", "quick-hide.css"],
+      "run_at": "document_start"
+    }
+  ]
+}

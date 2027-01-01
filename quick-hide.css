@@ -1,0 +1,13 @@
+.player-fix-idle,
+.player-fix-idle * {
+  cursor: none !important;
+}
+
+.player-fix-idle [data-testid="playback_controls"],
+.player-fix-idle [data-testid="playback_controls"] :is([class*="AutohiderContainer"], [class*="ControlsContainer"], [class*="ControlsHeader"], [class*="ControlsCenter"], [class*="ControlsFooter"]):not([data-testid="skip"]) {
+  visibility: hidden !important;
+}
+
+.player-fix-idle [data-testid="protection_layer"] {
+  visibility: visible;
+}
