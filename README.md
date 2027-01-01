@@ -1,18 +1,49 @@
 # HBO Max Player Fix
 
-A small browser extension that makes the HBO Max web player less annoying.
+A Manifest V3 browser extension that fixes three problems in the HBO Max web player: keyboard shortcuts that stop responding, a dark overlay that covers the picture, and controls that take too long to hide.
 
-- **No shading:** the picture no longer goes dark when the mouse moves, the video seeks or it buffers.
-- **Controls hide in 2 seconds:** buttons, timeline and cursor disappear shortly after the mouse stops. They stay while the video is paused, a button is hovered or a menu is open. **Skip intro** stays on screen.
-- **Arrow keys skip 5 seconds:** instead of 10, no matter which part of the page has focus and without bringing up the controls.
+**[Download the latest version](https://github.com/vtzr/hbomax-player-fix/releases/latest/download/hbomax-player-fix.zip)**
 
-It collects nothing, asks for no extra permissions and only runs on `hbomax.com`.
+## What it fixes
+
+### Keyboard shortcuts that stop responding
+
+**Problem:** after a while, Space, the arrows and the other shortcuts stop working until the player is clicked again.
+
+**Cause:** key events only reach the player while focus is inside its root element, `#overlay-root`. Clicking a control moves focus to that button. When the controls hide, the focused button is hidden with them, the browser returns focus to `<body>`, and the next key presses happen outside the player.
+
+**Fix:** a `keydown` listener on `window`, registered at `document_start` in the capture phase, runs before the site's own handlers and does not depend on focus. Known shortcuts act on the `<video>` element or trigger the matching player button. Any other key pressed while nothing is focused is forwarded to the player, which also gets its focus back, so native shortcuts such as `C` keep working.
+
+### Dark overlay
+
+**Problem:** moving the mouse or seeking darkens the whole picture until the controls fade out.
+
+**Fix:** the gradients are hidden and the overlay background is cleared with CSS. The overlay itself stays in place because it receives the click that pauses the video. Selectors match only the stable part of the generated class names, since the suffix changes between releases.
+
+### Controls that take too long to hide
+
+**Problem:** buttons, timeline and cursor stay on screen long after the mouse stops.
+
+**Fix:** a separate idle timer hides them after 2 seconds. It ignores the `mousemove` events browsers fire without real movement, and waits while the video is paused, a control is hovered or a menu is open. **Skip intro** stays visible.
+
+## Shortcuts
+
+| Key | Action |
+| --- | --- |
+| `Space` | Play or pause |
+| `←` / `→` | Skip 5 seconds, instead of the original 10 |
+| `↑` / `↓` | Volume up or down by 5% |
+| `M` | Mute |
+| `F` | Full screen |
+| `C` | Audio and subtitles |
+
+Text fields, menus and dialogs keep their own keys.
 
 ## Installation
 
 Works in Chromium-based browsers such as Chrome, Edge, Brave and Opera.
 
-1. [Download the ZIP](https://github.com/vtzr/hbomax-player-fix/archive/refs/heads/main.zip) and extract it.
+1. [Download the ZIP](https://github.com/vtzr/hbomax-player-fix/releases/latest/download/hbomax-player-fix.zip) and extract it.
 2. Open the extensions page: `chrome://extensions`, or `opera://extensions` in Opera.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and choose the extracted folder.
@@ -22,30 +53,31 @@ Keep the folder where it is: the browser loads the extension from there.
 
 ## Settings
 
-Change the value, then reload the extension and the HBO Max tab.
+Click the extension icon to change them. Open tabs are updated right away.
 
-| Setting | File | Default |
+| Setting | Default | Range |
 | --- | --- | --- |
-| `HIDE_AFTER_MS` | `quick-hide.js` | `2000` |
-| `SEEK_SECONDS` | `arrow-seek.js` | `5` |
+| Arrow keys skip | 5 sec | 1 to 60 |
+| Hide controls after | 2 sec | 0.5 to 10 |
 
-## How it works
+The extension only runs on `hbomax.com`. Its single permission, `storage`, keeps these settings in the browser. No data is collected or sent.
 
-- The shading is a set of layers separate from the buttons. `no-shading.css` hides the gradients and clears the color of the layer that also receives the click to pause. Class names are matched by their stable part, because the rest changes between HBO Max releases.
-- `arrow-seek.js` listens for the arrows on the window before the site does, then moves the video directly. Text fields and open menus keep their own arrow keys.
-- `quick-hide.js` ignores the mouse events browsers send without real movement, which would otherwise keep the controls on screen.
+## Limitations
 
-If HBO Max renames its layers, the shading may come back until the selectors in `no-shading.css` are updated. The extension has not been tested on plans with ads.
+- If HBO Max renames its layers, the overlay may come back until the selectors in `no-shading.css` are updated.
+- Not tested on plans with ads.
 
 ## Project structure
 
 ```text
 manifest.json     Extension manifest
+settings.js       Default values, limits and storage
 find-video.js     Finds the video being watched
-arrow-seek.js     Arrow keys
-quick-hide.js     Countdown that hides the controls
+shortcuts.js      Keyboard shortcuts
+quick-hide.js     Idle timer for the controls
 quick-hide.css    Hidden state of the controls
-no-shading.css    Shading removal
+no-shading.css    Overlay removal
+popup/            Settings panel
 test/             Browser tests on a simulated player
 ```
 
